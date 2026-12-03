@@ -1,6 +1,6 @@
 name: flutter_logical_size
 description: Convert design dimensions into fixed Flutter logical pixels for consistent sizing across phones, tablets, and foldables.
-version: 1.0.0
+version: 1.1.0
 repository: https://github.com/wlingf/flutter_logical_size
 issue_tracker: https://github.com/wlingf/flutter_logical_size/issues
 topics:

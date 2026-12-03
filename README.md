@@ -65,6 +65,19 @@ LogicalSize.initialize(
 
 When an API expects physical pixels, call `LogicalSize.toPhysicalPixels(50, context)` with the design value and a context below `MediaQuery`. For a 1× design on a window with a device pixel ratio of 3, this returns 150. Exact physical dimensions in millimeters and the appearance of individual glyphs can vary by device.
 
+## Scale a page to its available width
+
+Wrap a page in `LogicalSizeViewport` inside a bounded layout when its content should grow proportionally on a wider window. With a 375-wide design and a 750-wide window, the page lays out at 375 logical pixels and is displayed at twice that size. Text, spacing, and tap targets all use the same factor. Windows narrower than the design use their available width at 1×.
+
+```dart
+LogicalSizeViewport(
+  enabled: useFullWidthDesign,
+  child: const DemoPage(),
+)
+```
+
+Set `enabled` according to the page or window where you want this behavior. The width, height, and font-size extensions continue to return design logical pixels. The viewport applies the display scale to the wrapped subtree.
+
 ## Example
 
 See [example/main.dart](https://github.com/wlingf/flutter_logical_size/blob/main/example/main.dart) for a 50 × 80 button and fixed 14 logical-pixel text. The package has no native code or third-party runtime dependencies.

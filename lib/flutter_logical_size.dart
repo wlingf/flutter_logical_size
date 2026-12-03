@@ -1,3 +1,5 @@
+import 'dart:ui' show DisplayFeature;
+
 import 'package:flutter/widgets.dart';
 
 /// 配置设计稿单位到 Flutter 逻辑像素的换算。
@@ -64,4 +66,81 @@ extension LogicalSizeExtension on num {
 
   /// 字号的逻辑像素值，文本组件可按需应用系统字号缩放。
   double get sp => LogicalSize._toLogicalPixels(this);
+}
+
+/// 将设计稿布局按可用宽度等比放大，适用于需要铺满宽窗的页面。
+///
+/// 应放在具有有限宽高的区域中。子树按设计稿逻辑宽度布局，并随
+/// 父约束变化更新画面与触摸坐标。窗口窄于设计稿时使用原有约束。
+class LogicalSizeViewport extends StatelessWidget {
+  /// [child] 为要等比放大的页面。[enabled] 控制是否启用。
+  const LogicalSizeViewport(
+      {super.key, required this.child, this.enabled = true});
+
+  /// 缩放作用域内的页面。
+  final Widget child;
+
+  /// 设置为 false 时使用父级提供的原始尺寸。
+  final bool enabled;
+
+  /// 根据 [context] 所在位置的父约束计算子树实际使用的设计坐标。
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // 滚动方向无界时沿用子组件自己的尺寸，避免传入无穷约束。
+        final availableSize = constraints.biggest;
+        if (!availableSize.isFinite || availableSize.isEmpty) return child;
+
+        // 较窄窗口沿用原尺寸，较宽窗口按设计稿宽度计算统一倍率。
+        final designWidth =
+            enabled ? LogicalSize.logicalDesignSize.width : availableSize.width;
+        final scale = availableSize.width > designWidth
+            ? availableSize.width / designWidth
+            : 1.0;
+        final media = MediaQuery.maybeOf(context);
+        final content = media == null
+            ? child
+            : MediaQuery(
+                data: scale == 1 ? media : _scaledMediaQuery(media, scale),
+                child: child,
+              );
+
+        // 先确定内容布局尺寸，再以相同比例转换绘制、命中和可访问性坐标。
+        return SizedBox.fromSize(
+          size: availableSize,
+          child: FittedBox(
+            alignment: Alignment.topLeft,
+            child:
+                SizedBox.fromSize(size: availableSize / scale, child: content),
+          ),
+        );
+      },
+    );
+  }
+
+  /// 把窗口 [source] 按 [scale] 换算到子树坐标，保留实际安全边距和图片清晰度。
+  static MediaQueryData _scaledMediaQuery(MediaQueryData source, double scale) {
+    return source.copyWith(
+      size: source.size / scale,
+      devicePixelRatio: source.devicePixelRatio * scale,
+      padding: source.padding / scale,
+      viewPadding: source.viewPadding / scale,
+      viewInsets: source.viewInsets / scale,
+      systemGestureInsets: source.systemGestureInsets / scale,
+      displayFeatures: [
+        for (final feature in source.displayFeatures)
+          DisplayFeature(
+            bounds: Rect.fromLTRB(
+              feature.bounds.left / scale,
+              feature.bounds.top / scale,
+              feature.bounds.right / scale,
+              feature.bounds.bottom / scale,
+            ),
+            type: feature.type,
+            state: feature.state,
+          ),
+      ],
+    );
+  }
 }

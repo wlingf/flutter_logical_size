@@ -1,3 +1,7 @@
+## 1.1.0
+
+- Add `LogicalSizeViewport` to scale a page uniformly to the available width.
+
 ## 1.0.0
 
 - Add fixed logical sizing with `.w`, `.h`, and `.sp`.
